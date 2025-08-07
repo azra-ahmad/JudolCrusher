@@ -1,0 +1,10 @@
+flask
+google-api-python-client
+google-auth-oauthlib
+google-auth
+pandas
+scikit-learn
+nltk
+emoji
+
+// pip install -r requirements.txt

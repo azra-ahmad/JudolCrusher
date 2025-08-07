@@ -1,0 +1,19 @@
+# File credentials (jangan di-upload)
+credentials.json
+
+# Cache dan file temp
+__pycache__/
+*.py[cod]
+*.pkl
+*.ipynb_checkpoints
+tempCodeRunnerFile.py
+
+# File dataset (opsional, kalau gak mau ikut ke repo)
+*.csv
+
+# VSCode settings (opsional)
+.vscode/
+
+# Mac & Windows system files
+.DS_Store
+Thumbs.db

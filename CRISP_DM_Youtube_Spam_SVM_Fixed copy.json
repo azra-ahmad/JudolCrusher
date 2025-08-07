@@ -1,0 +1,279 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "c88b2ac6",
+   "metadata": {},
+   "source": [
+    "# 1. Business Understanding\n",
+    "\n",
+    "**Masalah:**\n",
+    "Banyaknya komentar spam judi online yang tersebar di video YouTube, khususnya pada konten Mobile Legends, menimbulkan gangguan dan potensi risiko bagi penonton. Komentar-komentar ini dapat merusak pengalaman pengguna serta melanggar kebijakan platform.\n",
+    "\n",
+    "**Tujuan:**\n",
+    "Membangun sistem otomatis berbasis Machine Learning untuk mendeteksi dan menghapus komentar spam tersebut dengan target F1-score >90% untuk kelas spam dan <5% false positives untuk kelas normal."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "5a81fe1b",
+   "metadata": {},
+   "source": [
+    "# 2. Data Understanding"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "473f058e",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import re\n",
+    "from collections import Counter\n",
+    "\n",
+    "df = pd.read_csv('dataset_final.csv')\n",
+    "print(\"Jumlah data:\", df.shape)\n",
+    "print(\"Distribusi label:\")\n",
+    "print(df['label'].value_counts())\n",
+    "print(\"\\nMissing values:\", df.isnull().sum())\n",
+    "print(\"Empty comments:\", len(df[df['comment'].str.strip() == '']))\n",
+    "\n",
+    "# Auto-labeling for review\n",
+    "spam_keywords = ['gacir', 'jepe', \"cuan\", 'slot', 'maxwin', 'alexis17', 'sgi88', 'pulauwin','berkah99','kyt4d', 'spinjet99','jackpot', 'jp','MEGAWIN99']\n",
+    "non_spam_keywords = ['nice', 'good', 'gameplay', 'ling', 'neobeast', 'ererki', 'rrq', 'onic', 'darksystem', 'skin', 'review']\n",
+    "def auto_label(comment):\n",
+    "    comment = comment.lower()\n",
+    "    if any(keyword in comment for keyword in spam_keywords):\n",
+    "        return 1\n",
+    "    elif any(keyword in comment for keyword in non_spam_keywords):\n",
+    "        return 0\n",
+    "    elif re.search(r'[a-zA-Z]{2,}\\d{2,}', comment): \n",
+    "        return 1\n",
+    "    return None\n",
+    "df['auto_label'] = df['comment'].apply(auto_label)\n",
+    "print(\"\\nAuto-labeled distribution:\", df['auto_label'].value_counts(dropna=False))\n",
+    "df[df['auto_label'].isna()].to_csv('ambiguous_comments.csv', index=False)\n",
+    "\n",
+    "# EDA: Top words in spam vs non-spam\n",
+    "spam_words = ' '.join(df[df['label'] == 1]['comment']).split()\n",
+    "non_spam_words = ' '.join(df[df['label'] == 0]['comment']).split()\n",
+    "print(\"\\nTop 10 spam words:\", Counter(spam_words).most_common(10))\n",
+    "print(\"Top 10 non-spam words:\", Counter(non_spam_words).most_common(10))\n",
+    "\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d6cda188",
+   "metadata": {},
+   "source": [
+    "# 3. Data Preparation"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "ee24b828",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import nltk\n",
+    "from nltk.corpus import stopwords\n",
+    "from nltk.tokenize import word_tokenize\n",
+    "from Sastrawi.Stemmer.StemmerFactory import StemmerFactory\n",
+    "import re\n",
+    "import string\n",
+    "import emoji\n",
+    "\n",
+    "# Download resources\n",
+    "nltk.download('punkt')\n",
+    "nltk.download('stopwords')\n",
+    "\n",
+    "# Initialize stemmer and stopwords\n",
+    "stemmer = StemmerFactory().create_stemmer()\n",
+    "stop_words = set(stopwords.words('indonesian'))\n",
+    "custom_stopwords = {'aja', 'aje', 'kalo', 'nih', 'sih', 'ya', 'yang','yg', 'gue', 'gua', 'gw', 'dong', 'deh', 'kan', 'gak', 'ga', 'eh', 'loh', 'kek', 'kok', 'lah', 'bro', 'coba'}\n",
+    "stop_words.update(custom_stopwords)\n",
+    "\n",
+    "def preprocess_text(text):\n",
+    "    text = emoji.replace_emoji(text, replace='')\n",
+    "    text = text.lower()\n",
+    "    text = re.sub(r'http\\S+|www\\S+|https\\S+', '', text, flags=re.MULTILINE)\n",
+    "    text = re.sub(r'@\\w+', '', text)\n",
+    "    text = re.sub(r'#(\\w+)', r'\\1', text)\n",
+    "    text = re.sub(r'\\d+', '', text)\n",
+    "    text = text.translate(str.maketrans('', '', string.punctuation))\n",
+    "    tokens = word_tokenize(text)\n",
+    "    tokens = [stemmer.stem(word) for word in tokens if word not in stop_words and len(word) > 2]\n",
+    "    return ' '.join(tokens)\n",
+    "\n",
+    "# Apply preprocessing\n",
+    "df['comment'] = df['comment'].apply(preprocess_text)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "9c58abe0",
+   "metadata": {},
+   "source": [
+    "# 4. Modeling"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "5f043671",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "from sklearn.model_selection import train_test_split, GridSearchCV\n",
+    "from sklearn.feature_extraction.text import TfidfVectorizer\n",
+    "from sklearn.svm import LinearSVC\n",
+    "from sklearn.metrics import f1_score\n",
+    "from imblearn.pipeline import Pipeline\n",
+    "from imblearn.over_sampling import SMOTE\n",
+    "\n",
+    "# Split data\n",
+    "X = df['comment']\n",
+    "y = df['label']\n",
+    "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)\n",
+    "\n",
+    "# Define pipeline with SMOTE and LinearSVC\n",
+    "model = Pipeline([\n",
+    "    ('tfidf', TfidfVectorizer(max_df=0.95, min_df=2, ngram_range=(1, 3), max_features=1500)),\n",
+    "    ('smote', SMOTE(random_state=42)),\n",
+    "    ('linearsvc', LinearSVC(class_weight={0: 1, 1: 2})) \n",
+    "])\n",
+    "\n",
+    "# GridSearchCV\n",
+    "param_grid = {\n",
+    "    'tfidf__max_features': [1000, 1500, 2000],\n",
+    "    'linearsvc__C': [0.001, 0.01, 0.1]\n",
+    "}\n",
+    "grid_search = GridSearchCV(model, param_grid, cv=5, scoring='f1_macro', n_jobs=-1)\n",
+    "grid_search.fit(X_train, y_train)\n",
+    "print(\"Best parameters:\", grid_search.best_params_)\n",
+    "model = grid_search.best_estimator_\n",
+    "\n",
+    "# Check training performance\n",
+    "y_train_pred = model.predict(X_train)\n",
+    "print(\"Training F1-score (spam):\", f1_score(y_train, y_train_pred, pos_label=1))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f8c8e5c7",
+   "metadata": {},
+   "source": [
+    "# 5. Evaluation"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "f7c8e5c7",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns\n",
+    "from sklearn.metrics import classification_report, accuracy_score, roc_auc_score, confusion_matrix, roc_curve\n",
+    "from sklearn.model_selection import cross_val_score\n",
+    "\n",
+    "# Evaluate SVM\n",
+    "y_pred = model.predict(X_test)\n",
+    "cm = confusion_matrix(y_test, y_pred, labels=[0, 1])\n",
+    "plt.figure(figsize=(8, 6))\n",
+    "sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=['Normal', 'Spam'], yticklabels=['Normal', 'Spam'])\n",
+    "plt.title('Confusion Matrix')\n",
+    "plt.ylabel('True Label')\n",
+    "plt.xlabel('Predicted Label')\n",
+    "plt.show()\n",
+    "\n",
+    "print(\"\\n===========\\n\")\n",
+    "print(\"SVM Accuracy:\", accuracy_score(y_test, y_pred))\n",
+    "print(\"SVM Classification Report:\")\n",
+    "print(classification_report(y_test, y_pred, target_names=[\"Normal\", \"Spam\"]))\n",
+    "print(\"SVM ROC-AUC:\", roc_auc_score(y_test, model.decision_function(X_test)))\n",
+    "\n",
+    "# ROC Curve\n",
+    "y_scores = model.decision_function(X_test)\n",
+    "fpr, tpr, _ = roc_curve(y_test, y_scores)\n",
+    "plt.figure(figsize=(8, 6))\n",
+    "plt.plot(fpr, tpr, label=f'ROC-AUC = {roc_auc_score(y_test, y_scores):.3f}')\n",
+    "plt.plot([0, 1], [0, 1], 'k--')\n",
+    "plt.xlabel('False Positive Rate')\n",
+    "plt.ylabel('True Positive Rate')\n",
+    "plt.title('ROC Curve')\n",
+    "plt.legend()\n",
+    "plt.show()\n",
+    "\n",
+    "# Cross-validation\n",
+    "scores = cross_val_score(model, X, y, cv=5, scoring='f1_macro')\n",
+    "print(\"Cross-validation F1-scores:\", scores, \"Mean:\", scores.mean())\n",
+    "\n",
+    "# Analyze misclassifications\n",
+    "misclassified = X_test[y_pred != y_test]\n",
+    "misclassified_labels = y_test[y_pred != y_test]\n",
+    "misclassified_preds = y_pred[y_pred != y_test]\n",
+    "print(\"\\nMisclassified comments:\")\n",
+    "for comment, true, pred in zip(misclassified, misclassified_labels, misclassified_preds):\n",
+    "    print(f\"Comment: {comment}, True: {true}, Predicted: {pred}\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "2eb583ab",
+   "metadata": {},
+   "source": [
+    "# 6. Deployment"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "a1d65394",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pickle\n",
+    "\n",
+    "# Save the model\n",
+    "with open('spam_model_svm_fresh.pkl', 'wb') as f:\n",
+    "    pickle.dump(model, f)\n",
+    "\n",
+    "# Test deployment\n",
+    "with open(\"spam_model_svm_fresh.pkl\", \"rb\") as f:\n",
+    "    loaded_model = pickle.load(f)\n",
+    "\n",
+    "new_comments = [\"Wajib coba ALEXIS17 gacir abis!\", \"Nice video bro!\", \"Granger maxwin di pulauwin, coba bro!\", \"Esmeralda gacir, join MEGAWIN99 sekarang!\"]\n",
+    "predictions = loaded_model.predict(new_comments)\n",
+    "print(\"Predictions:\", predictions)  # Harusnya [1, 0, 1, 1]"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.13.5"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JudolCrusher - Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 flex flex-col h-screen justify-center items-center">
+  <!-- Main Content -->
+  <main class="flex-1 p-6 overflow-y-auto text-center flex flex-col justify-center">
+    <!-- Hero Section -->
+    <div class="max-w-4xl mx-auto mb-12 fade-in" style="animation-delay: 0.5s;">
+      <h1 class="text-4xl font-bold text-gray-900 mb-2">Selamat datang di JudolCrusher</h1>
+      <p class="text-lg text-gray-600 mb-6">Solusi bertenaga AI Anda untuk mendeteksi dan menghilangkan komentar spam judol di YouTube. Mulailah mengelola komunitas Anda hari ini!</p>
+      <a href="{{ url_for('login') }}"
+        class="flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-medium px-6 py-3 rounded-lg shadow transition mb-12">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo" class="w-5 h-5" />
+        Sign in with Google
+      </a>
+    </div>
+
+    <!-- About Section -->
+    <div class="max-w-3xl mx-auto text-center fade-in mb-12" style="animation-delay: 0.9s;">
+      <h2 class="text-2xl font-semibold text-gray-900 mb-4">Tentang JudolCrusher</h2>
+      <p class="text-gray-600 mb-6">Dibangun untuk memberdayakan kreator YouTube dengan alat modern untuk melawan spam judol, memastikan pengalaman komunitas yang aman dan menarik.</p>
+    </div>
+
+    <!-- Features Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.6s;">
+        <h3 class="text-xl font-semibold text-blue-600 mb-2">AI Detection Engine</h3>
+        <p class="text-gray-600">Model SVM yang terus berkembang melalui machine learning dan user manual correction.</p>
+      </div>
+      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.7s;">
+        <h3 class="text-xl font-semibold text-blue-600 mb-2">Pembersihan Instan</h3>
+        <p class="text-gray-600">Hapus komentar spam secara otomatis dengan satu klik.</p>
+      </div>
+      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.8s;">
+        <h3 class="text-xl font-semibold text-blue-600 mb-2">Manual Correction</h3>
+        <p class="text-gray-600">Review dan koreksi manual untuk membuat model menjadi lebih akurat sesuai kebutuhan channel Anda.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

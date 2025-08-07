@@ -1,0 +1,16 @@
+<!-- templates/error.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Error - JudolCrusher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-red-50 text-red-800 font-sans flex flex-col items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+        <h1 class="text-2xl font-bold mb-4">❌ Terjadi Error</h1>
+        <p class="text-md">{{ error }}</p>
+        <a href="{{ url_for('index') }}" class="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">⬅️ Kembali ke Halaman Utama</a>
+    </div>
+</body>
+</html>
