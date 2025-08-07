@@ -8,9 +8,6 @@ __pycache__/
 *.ipynb_checkpoints
 tempCodeRunnerFile.py
 
-# File dataset (opsional, kalau gak mau ikut ke repo)
-*.csv
-
 # VSCode settings (opsional)
 .vscode/
 
