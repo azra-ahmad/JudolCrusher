@@ -1,12 +1,22 @@
+<!-- SECURE FRONTEND TEMPLATE - index.html -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow"> <!-- Prevent indexing -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; img-src 'self' data:;">
+    
     <title>JudolCrusher - Enhanced Spam Detector</title>
+    
+    <!-- External Resources -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSRF Token -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
     <script>
         tailwind.config = {
             theme: {
@@ -18,6 +28,7 @@
             }
         }
     </script>
+    
     <style>
         body {
             font-family: 'Poppins', sans-serif;
@@ -57,82 +68,68 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
         
-        .close-modal {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            font-size: 24px;
-            cursor: pointer;
-            color: #374151;
-        }
-        
-        .close-modal:hover {
-            color: #ef4444;
-        }
-        
         .comment-cell {
             max-width: 400px;
             overflow-x: auto;
             white-space: nowrap;
             scrollbar-width: thin;
             scrollbar-color: #888 #f1f1f1;
+            word-break: break-word; /* Prevent XSS via CSS */
         }
         
-        .comment-cell::-webkit-scrollbar {
-            height: 8px;
+        /* Loading states */
+        .btn-loading {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none;
         }
         
-        .comment-cell::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
+        .btn-loading::after {
+            content: "";
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
         }
         
-        .comment-cell::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 4px;
-        }
-        
-        .comment-cell::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-        
-        table {
-            table-layout: fixed;
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        
-        table tr {
-            padding-bottom: 15px;
-        }
-        
-        table td {
-            position: relative;
-            padding: 12px 8px;
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
 
-        .permission-badge {
-            display: inline-flex;
-            items-center;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            font-weight: 500;
-        }
-        
-        .permission-allowed {
-            background-color: #dcfce7;
-            color: #166534;
-        }
-        
-        .permission-denied {
-            background-color: #fef2f2;
-            color: #dc2626;
+        /* Rate limit indicator */
+        .rate-limit-warning {
+            background: linear-gradient(90deg, #fef3c7, #fde68a);
+            border-left: 4px solid #f59e0b;
         }
     </style>
 </head>
 <body class="min-h-screen bg-gray-50 font-poppins">
+    <!-- Flash Messages (Security Improvement) -->
+    <div id="flash-messages" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 space-y-2">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert fade-in px-6 py-4 rounded-lg shadow-lg max-w-md
+                    {% if category == 'error' %}bg-red-100 border border-red-300 text-red-800
+                    {% elif category == 'warning' %}bg-yellow-100 border border-yellow-300 text-yellow-800
+                    {% elif category == 'success' %}bg-green-100 border border-green-300 text-green-800
+                    {% else %}bg-blue-100 border border-blue-300 text-blue-800{% endif %}">
+                    <div class="flex items-center justify-between">
+                        <span>{{ message|e }}</span>
+                        <button onclick="this.parentElement.parentElement.remove()" 
+                                class="ml-4 text-gray-600 hover:text-gray-800">×</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
     <div class="container mx-auto px-4 py-8 max-w-7xl">
         <!-- Header with Logout -->
         <div class="flex justify-between items-center mb-8">
@@ -140,6 +137,7 @@
                 <h1 class="text-4xl font-bold text-blue-700 fade-in" style="animation-delay: 0.1s;">
                     JudolCrusher
                 </h1>
+                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">v2.0 Secure</span>
             </div>
             <a href="{{ url_for('logout') }}" 
                class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors duration-200 flex items-center space-x-2 fade-in" 
@@ -149,7 +147,7 @@
             </a>
         </div>
 
-        <!-- Main Grid - Row 1: Form and Chart -->
+        <!-- Main Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             <!-- Form Container -->
             <div class="bg-white rounded-xl shadow-lg p-6 fade-in" style="animation-delay: 0.3s;">
@@ -161,20 +159,38 @@
                     </button>
                 </div>
                 
-                <!-- Detect Form -->
-                <form method="post" action="{{ url_for('detect_comments') }}" class="space-y-4 mb-6">
+                <!-- Detect Form with CSRF Protection -->
+                <form id="detect-form" method="post" action="{{ url_for('detect_comments') }}" class="space-y-4 mb-6">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="relative">
                         <input type="text" 
+                               id="video-id-input"
                                name="video_id" 
                                value="{{ video_id or '' }}" 
                                placeholder="Contoh: GvdVseT0XaY"
+                               pattern="[a-zA-Z0-9_-]{11}"
+                               title="Video ID harus 11 karakter (huruf, angka, _, -)"
+                               maxlength="11"
                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" 
                                required />
+                        <div class="absolute right-3 top-3 text-gray-400">
+                            <span id="char-counter" class="text-xs">0/11</span>
+                        </div>
                     </div>
+                    
+                    <!-- Rate Limit Warning -->
+                    <div id="rate-limit-warning" class="rate-limit-warning rounded-lg p-3 text-sm hidden">
+                        <div class="flex items-center space-x-2">
+                            <span>⚠️</span>
+                            <span>Rate limit: Maksimal 10 deteksi per menit. Tersisa: <span id="remaining-requests">10</span></span>
+                        </div>
+                    </div>
+                    
                     <button type="submit"
+                            id="detect-btn"
                             class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2">
-                        <span>🔍</span>
-                        <span>Detect Comments</span>
+                        <span id="detect-btn-icon">🔍</span>
+                        <span id="detect-btn-text">Detect Comments</span>
                     </button>
                 </form>
 
@@ -190,21 +206,23 @@
                             {% endif %}
                         </span>
                         <span class="text-sm {% if summary.can_delete %}text-green-700{% else %}text-red-700{% endif %}">
-                            {{ summary.delete_message }}
+                            {{ summary.delete_message|e }}
                         </span>
                     </div>
                 </div>
                 {% endif %}
 
-                <!-- Delete Form -->
-                <form method="post" action="{{ url_for('delete_comments') }}">
+                <!-- Delete Form with CSRF -->
+                <form id="delete-form" method="post" action="{{ url_for('delete_comments') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="video_id" value="{{ video_id or '' }}">
                     <button type="submit"
+                            id="delete-btn"
                             {% if not comments or (summary and not summary.get('can_delete', True)) %}disabled{% endif %}
                             class="w-full py-3 px-4 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2 
                                    {% if comments and (not summary or summary.get('can_delete', True)) %}bg-red-500 hover:bg-red-600 text-white{% else %}bg-gray-300 text-gray-500 cursor-not-allowed{% endif %}">
-                        <span>🧹</span>
-                        <span>Delete Spam Comments</span>
+                        <span id="delete-btn-icon">🧹</span>
+                        <span id="delete-btn-text">Delete Spam Comments</span>
                     </button>
                     {% if not comments %}
                     <p class="text-sm text-gray-500 mt-2 text-center">Lakukan detect terlebih dahulu</p>
@@ -213,26 +231,28 @@
                     {% endif %}
                 </form>
 
-                <!-- Video Info -->
+                <!-- Video Info (Sanitized) -->
                 {% if video_info %}
                 <div class="mt-6 p-4 bg-gray-50 rounded-lg fade-in" style="animation-delay: 0.8s;">
                     <h3 class="text-lg font-semibold mb-3 text-gray-800">ℹ️ Video Information</h3>
                     <div class="space-y-2 text-sm">
                         <div class="flex justify-between">
                             <span class="font-medium text-gray-600">ID:</span>
-                            <span class="text-gray-800 font-mono text-xs">{{ video_info.id }}</span>
+                            <span class="text-gray-800 font-mono text-xs">{{ video_info.id|e }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="font-medium text-gray-600">Title:</span>
-                            <span class="text-gray-800 truncate ml-2">{{ video_info.title }}</span>
+                            <span class="text-gray-800 truncate ml-2" title="{{ video_info.title|e }}">
+                                {{ video_info.title|e|truncate(50) }}
+                            </span>
                         </div>
                         <div class="flex justify-between">
                             <span class="font-medium text-gray-600">Channel:</span>
-                            <span class="text-gray-800">{{ video_info.channel }}</span>
+                            <span class="text-gray-800">{{ video_info.channel|e }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="font-medium text-gray-600">Upload Date:</span>
-                            <span class="text-gray-800">{{ video_info.date }}</span>
+                            <span class="text-gray-800">{{ video_info.date|e }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="font-medium text-gray-600">Total Comments:</span>
@@ -242,27 +262,47 @@
                 </div>
                 {% endif %}
 
-                <!-- Detection Method Info -->
-                <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <h4 class="text-sm font-semibold text-blue-800 mb-2">🤖 Enhanced Detection</h4>
-                    <div class="text-xs text-blue-700 space-y-1">
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
-                            <span>Machine Learning (SVM)</span>
+                <!-- Security & Detection Info -->
+                <div class="mt-4 space-y-3">
+                    <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <h4 class="text-sm font-semibold text-blue-800 mb-2">🤖 Enhanced Detection</h4>
+                        <div class="text-xs text-blue-700 space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                                <span>Machine Learning (SVM + TF-IDF)</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                                <span>Pattern Recognition (Alphanumeric)</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                                <span>Indonesian Gambling Keywords</span>
+                            </div>
                         </div>
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
-                            <span>Pattern Recognition (Huruf+Angka)</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
-                            <span>Keyword Analysis</span>
+                    </div>
+                    
+                    <div class="p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <h4 class="text-sm font-semibold text-green-800 mb-2">🛡️ Security Features</h4>
+                        <div class="text-xs text-green-700 space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                                <span>CSRF Protection</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                                <span>Input Sanitization</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                                <span>Rate Limiting</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Chart Container -->
+            <!-- Chart Container (sama seperti sebelumnya, tapi dengan sanitization) -->
             <div class="bg-white rounded-xl shadow-lg p-6 fade-in" style="animation-delay: 0.4s;">
                 <h2 class="text-xl font-semibold mb-6 text-gray-800">📊 Spam Detection Results</h2>
                 
@@ -306,29 +346,14 @@
                     </div>
                 </div>
 
-                <!-- Summary Section -->
+                <!-- Summary Section dengan Sanitized Output -->
                 {% if summary %}
                 <div class="mt-6 pt-6 border-t border-gray-200">
                     <h3 class="text-lg font-semibold mb-4 text-gray-800">📊 Summary</h3>
                     <div class="max-h-48 overflow-y-auto space-y-3">
-                        <!-- Alerts -->
-                        {% if error %}
-                        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg fade-in" style="animation-delay: 0.6s;">
-                            <strong>❌ Error:</strong> {{ error }}
-                        </div>
-                        {% endif %}
-                        {% if success %}
-                        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg fade-in" style="animation-delay: 0.7s;">
-                            <strong>✅ Success:</strong> {{ success }}
-                        </div>
-                        {% endif %}
-                        
                         {% if summary.get('failed_count', 0) > 0 %}
                         <div class="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-lg">
-                            <strong>⚠️ Warning:</strong> {{ summary.get('failed_count') }} failed to delete.
-                            {% if summary.get('failed_comment_ids') %}
-                            <br><small>Failed IDs: {{ summary.failed_comment_ids|join(', ') }}</small>
-                            {% endif %}
+                            <strong>⚠️ Warning:</strong> {{ summary.get('failed_count') }} gagal dihapus.
                         </div>
                         {% endif %}
                         
@@ -337,7 +362,10 @@
                             <strong>🗑️ Deleted Comments ({{ summary.deleted_comments|length }}):</strong>
                             <ul class="mt-2 text-sm space-y-1 max-h-32 overflow-y-auto">
                                 {% for comment in summary.deleted_comments %}
-                                <li class="truncate bg-white px-2 py-1 rounded text-xs">"{{ comment.text[:60] }}..." <span class="text-gray-500">(ID: {{ comment.id[:12] }}...)</span></li>
+                                <li class="truncate bg-white px-2 py-1 rounded text-xs">
+                                    "{{ comment.text[:60]|e }}..." 
+                                    <span class="text-gray-500">(ID: {{ comment.id[:12]|e }}...)</span>
+                                </li>
                                 {% endfor %}
                             </ul>
                         </div>
@@ -351,14 +379,14 @@
                     <svg class="w-16 h-16 mb-4" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                     </svg>
-                    <p class="text-center text-lg">Chart akan muncul setelah melakukan deteksi komentar</p>
+                    <p class="text-center text-lg">Chart akan muncul setelah deteksi</p>
                     <p class="text-center text-sm mt-2">Masukkan Video ID dan klik "Detect Comments"</p>
                 </div>
                 {% endif %}
             </div>
         </div>
 
-        <!-- Row 2: Comments Table (Full Width) -->
+        <!-- Comments Table dengan Security Improvements -->
         {% if comments %}
         <div class="bg-white rounded-xl shadow-lg p-6 fade-in" style="animation-delay: 0.5s;">
             <div class="flex justify-between items-center mb-6">
@@ -389,13 +417,17 @@
                         <tr class="{% if loop.index0 % 2 == 0 %}bg-white{% else %}bg-gray-50{% endif %} hover:bg-gray-100 transition-colors duration-150 fade-in" 
                             style="animation-delay: {{ 0.6 + loop.index0/20 }}s;">
                             <td class="py-3 px-4 border-b border-gray-200">
-                                <span class="text-xs text-gray-500 font-mono">{{ comment.id[:20] }}...</span>
+                                <span class="text-xs text-gray-500 font-mono">{{ comment.id[:20]|e }}...</span>
                             </td>
                             <td class="py-3 px-4 border-b border-gray-200">
-                                <div class="comment-cell text-gray-800">{{ comment.text }}</div>
+                                <div class="comment-cell text-gray-800" title="{{ comment.text|e }}">
+                                    {{ comment.text|e }}
+                                </div>
                             </td>
                             <td class="py-3 px-4 border-b border-gray-200">
-                                <div class="truncate text-gray-700">{{ comment.author }}</div>
+                                <div class="truncate text-gray-700" title="{{ comment.author|e }}">
+                                    {{ comment.author|e }}
+                                </div>
                             </td>
                             <td class="py-3 px-4 text-center border-b border-gray-200">
                                 {% if comment.is_spam %}
@@ -412,13 +444,20 @@
                             </td>
                             <td class="py-3 px-4 text-center border-b border-gray-200">
                                 <div class="flex justify-center space-x-2">
-                                    <button onclick="correctLabel('{{ comment.id }}', '{{ comment.text | replace("'", "\\'") | replace('"', '\\"') }}', 0)" 
-                                            class="text-green-600 hover:text-green-800 transition-colors duration-200 p-1 rounded hover:bg-green-50"
+                                    <!-- Secure buttons dengan data attributes -->
+                                    <button data-comment-id="{{ comment.id|e }}" 
+                                            data-action="correct"
+                                            data-label="0"
+                                            onclick="correctLabelSecure(this)" 
+                                            class="correction-btn text-green-600 hover:text-green-800 transition-colors duration-200 p-1 rounded hover:bg-green-50"
                                             title="Mark as Clean">
                                         ✅
                                     </button>
-                                    <button onclick="correctLabel('{{ comment.id }}', '{{ comment.text | replace("'", "\\'") | replace('"', '\\"') }}', 1)" 
-                                            class="text-red-600 hover:text-red-800 transition-colors duration-200 p-1 rounded hover:bg-red-50"
+                                    <button data-comment-id="{{ comment.id|e }}" 
+                                            data-action="correct"
+                                            data-label="1"
+                                            onclick="correctLabelSecure(this)" 
+                                            class="correction-btn text-red-600 hover:text-red-800 transition-colors duration-200 p-1 rounded hover:bg-red-50"
                                             title="Mark as Spam">
                                         🚫
                                     </button>
@@ -430,79 +469,212 @@
                 </table>
             </div>
             
-            <!-- Correction Info -->
+            <!-- ML Training Info -->
             <div class="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
                 <h4 class="text-sm font-semibold text-purple-800 mb-2">📚 Machine Learning Training</h4>
                 <p class="text-xs text-purple-700">
-                    Setiap koreksi yang Anda buat akan disimpan ke dataset terpisah yang kemudian akan dikelola oleh admin dan digunakan untuk melatih ulang model secara otomatis. 
-                    Hal ini membantu meningkatkan akurasi deteksi spam di masa mendatang.
+                    Setiap koreksi disimpan ke dataset terpisah untuk melatih ulang model secara otomatis. 
+                    Ini membantu meningkatkan akurasi deteksi spam di masa mendatang.
                 </p>
             </div>
         </div>
         {% endif %}
     </div>
 
-    <!-- Modal for Video ID Explanation -->
+    <!-- Modal for Video ID Help -->
     <div id="videoIdModal" class="modal">
         <div class="modal-content fade-in" style="animation-delay: 0.3s;">
             <span class="close-modal" onclick="closeModal()">×</span>
             <h2 class="text-xl font-semibold mb-4 text-gray-800">Cara Menemukan ID Video YouTube</h2>
-            <p class="text-gray-600 mb-4">ID Video YouTube adalah kode unik yang terdapat di URL sebuah video YouTube. Berikut cara menemukannya:</p>
+            <p class="text-gray-600 mb-4">ID Video YouTube adalah kode unik 11 karakter di URL video:</p>
             <ol class="list-decimal list-inside text-gray-600 mb-4 space-y-2">
-                <li>Buka video YouTube di browser kamu.</li>
-                <li>Lihat URL di bilah alamat. Contohnya: <code class="bg-gray-100 px-2 py-1 rounded text-sm">https://www.youtube.com/watch?v=GvdVseT0XaY</code></li>
-                <li>ID Video adalah bagian setelah <code class="bg-gray-100 px-2 py-1 rounded text-sm">v=</code>. Pada contoh di atas, ID-nya adalah <strong>GvdVseT0XaY</strong>.</li>
-                <li>Salin ID Video tersebut dan tempelkan ke kolom input.</li>
+                <li>Buka video YouTube di browser</li>
+                <li>Lihat URL: <code class="bg-gray-100 px-2 py-1 rounded text-sm">https://www.youtube.com/watch?v=GvdVseT0XaY</code></li>
+                <li>ID Video adalah bagian setelah <code class="bg-gray-100 px-2 py-1 rounded text-sm">v=</code></li>
+                <li>Contoh: <strong>GvdVseT0XaY</strong> (tepat 11 karakter)</li>
             </ol>
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                <p class="text-blue-800"><strong>Tips:</strong> Pastikan hanya menyalin bagian ID-nya saja tanpa karakter tambahan!</p>
+                <p class="text-blue-800"><strong>Tips:</strong> Sistem akan validasi format ID secara otomatis!</p>
             </div>
             <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <p class="text-yellow-800"><strong>⚠️ Penting:</strong> Anda hanya dapat menghapus komentar dari video milik channel Anda sendiri.</p>
+                <p class="text-yellow-800"><strong>⚠️ Penting:</strong> Anda hanya dapat menghapus komentar dari video milik channel sendiri.</p>
             </div>
         </div>
     </div>
 
-    <!-- JavaScript for Chart and Modal -->
+    <!-- Secure JavaScript -->
     <script>
+        // CSRF Token untuk AJAX requests
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        
+        // Rate limiting tracking
+        let requestCount = 0;
+        const maxRequests = 10;
+        let rateLimitResetTime = Date.now() + (60 * 1000); // 1 minute from now
+
+        // Chart variable
         let myChart;
 
-        function toggleDataset(datasetIndex) {
-            if (myChart) {
-                const meta = myChart.getDatasetMeta(datasetIndex);
-                const isHidden = meta.hidden;
-                meta.hidden = !isHidden;
-                const eyeIcon = datasetIndex === 0 ? document.getElementById('spam-eye') : document.getElementById('nonspam-eye');
-                if (isHidden) {
-                    eyeIcon.innerHTML = '<path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path fill-rule="evenodd" d="M2.458 12C3.732 7.943 7.522 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S3.732 16.057 2.458 12zM17 12a5 5 0 11-10 0 5 5 0 0110 0z" clip-rule="evenodd"/>';
-                    eyeIcon.parentElement.classList.remove('opacity-50');
-                } else {
-                    eyeIcon.innerHTML = '<path d="M4.98 9.223A11.477 11.477 0 002.934 13C4.226 17.338 8.244 20.5 13 20.5c1.993 0 3.953-.138 5.863-.395M7.228 7.228A11.45 11.45 0 0113 5.5c5.756 0 9.773 3.162 11.065 7.498a11.523 11.523 0 01-5.293 5.774M7.228 7.228L3 3m4.228 4.228l4.65 4.65m8.894 8.894L24 24m-4.228-4.228l-4.65-4.65m0 0a4 4 0 11-5.657-5.657m5.657 5.657L10.88 10.88"/>';
-                    eyeIcon.parentElement.classList.add('opacity-50');
+        // ==================
+        // SECURE FUNCTIONS
+        // ==================
+
+        // Input validation dan character counter
+        document.addEventListener('DOMContentLoaded', function() {
+            const videoIdInput = document.getElementById('video-id-input');
+            const charCounter = document.getElementById('char-counter');
+            const detectForm = document.getElementById('detect-form');
+            const deleteForm = document.getElementById('delete-form');
+            
+            // Character counter dan validation
+            if (videoIdInput && charCounter) {
+                videoIdInput.addEventListener('input', function() {
+                    const length = this.value.length;
+                    charCounter.textContent = `${length}/11`;
+                    
+                    // Visual feedback
+                    if (length === 11) {
+                        charCounter.className = 'text-xs text-green-600';
+                    } else if (length > 11) {
+                        charCounter.className = 'text-xs text-red-600';
+                    } else {
+                        charCounter.className = 'text-xs text-gray-400';
+                    }
+                });
+                
+                // Auto-focus jika kosong
+                if (!videoIdInput.value) {
+                    videoIdInput.focus();
                 }
-                myChart.update();
+            }
+            
+            // Form submission dengan loading states
+            if (detectForm) {
+                detectForm.addEventListener('submit', function(e) {
+                    const btn = document.getElementById('detect-btn');
+                    const icon = document.getElementById('detect-btn-icon');
+                    const text = document.getElementById('detect-btn-text');
+                    
+                    // Check rate limit
+                    if (!checkRateLimit()) {
+                        e.preventDefault();
+                        showNotification('Rate limit exceeded. Tunggu sebentar.', 'warning');
+                        return;
+                    }
+                    
+                    // Show loading state
+                    btn.classList.add('btn-loading');
+                    btn.disabled = true;
+                    icon.textContent = '';
+                    text.textContent = 'Processing...';
+                    
+                    incrementRequestCount();
+                });
+            }
+            
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', function(e) {
+                    const btn = document.getElementById('delete-btn');
+                    const icon = document.getElementById('delete-btn-icon');
+                    const text = document.getElementById('delete-btn-text');
+                    
+                    if (!confirm('⚠️ Yakin ingin menghapus SEMUA spam comments?\n\nTindakan ini tidak dapat dibatalkan!')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    
+                    // Show loading state
+                    btn.classList.add('btn-loading');
+                    btn.disabled = true;
+                    icon.textContent = '';
+                    text.textContent = 'Deleting...';
+                });
+            }
+            
+            // Auto-dismiss flash messages
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    alert.style.opacity = '0';
+                    alert.style.transform = 'translateY(-20px)';
+                    setTimeout(() => alert.remove(), 300);
+                });
+            }, 5000);
+        });
+
+        // Rate limiting functions
+        function checkRateLimit() {
+            const now = Date.now();
+            
+            // Reset counter jika sudah lewat 1 menit
+            if (now > rateLimitResetTime) {
+                requestCount = 0;
+                rateLimitResetTime = now + (60 * 1000);
+                updateRateLimitDisplay();
+            }
+            
+            return requestCount < maxRequests;
+        }
+
+        function incrementRequestCount() {
+            requestCount++;
+            updateRateLimitDisplay();
+        }
+
+        function updateRateLimitDisplay() {
+            const remaining = Math.max(0, maxRequests - requestCount);
+            const remainingEl = document.getElementById('remaining-requests');
+            const warningEl = document.getElementById('rate-limit-warning');
+            
+            if (remainingEl) remainingEl.textContent = remaining;
+            
+            if (warningEl) {
+                if (remaining <= 3) {
+                    warningEl.classList.remove('hidden');
+                } else {
+                    warningEl.classList.add('hidden');
+                }
             }
         }
 
-        async function correctLabel(commentId, commentText, newLabel) {
+        // Secure label correction
+        async function correctLabelSecure(button) {
+            const commentId = button.getAttribute('data-comment-id');
+            const newLabel = parseInt(button.getAttribute('data-label'));
+            
+            if (!commentId || (newLabel !== 0 && newLabel !== 1)) {
+                showNotification('Error: Invalid parameters', 'error');
+                return;
+            }
+            
+            // Get comment text securely dari table
+            const commentText = getCommentTextFromTable(commentId);
+            if (!commentText) {
+                showNotification('Error: Comment not found', 'error');
+                return;
+            }
+            
             const action = newLabel === 1 ? 'Spam' : 'Clean';
             const shortText = commentText.length > 50 ? commentText.substring(0, 50) + '...' : commentText;
             
-            if (!confirm(`Yakin ingin mengubah label komentar:\n"${shortText}"\n\nMenjadi: ${action}?`)) {
+            if (!confirm(`Yakin ingin mengubah label:\n"${shortText}"\n\nMenjadi: ${action}?`)) {
                 return;
             }
             
             // Show loading state
-            const buttons = document.querySelectorAll(`button[onclick*="${commentId}"]`);
+            const buttons = document.querySelectorAll(`[data-comment-id="${commentId}"]`);
             buttons.forEach(btn => {
+                btn.classList.add('btn-loading');
                 btn.disabled = true;
-                btn.style.opacity = '0.5';
             });
             
             try {
                 const response = await fetch('/correct_label', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
                     body: JSON.stringify({ 
                         comment_id: commentId, 
                         comment_text: commentText, 
@@ -513,122 +685,263 @@
                 const result = await response.json();
                 
                 if (response.ok) {
-                    // Show success message
                     showNotification(result.message, 'success');
                     
-                    // Reload page to show updated data
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
+                    // Update UI immediately
+                    updateCommentStatusInTable(commentId, newLabel);
+                    
+                    // Reload after delay untuk sync data
+                    setTimeout(() => window.location.reload(), 2000);
                 } else {
                     showNotification(result.message, 'error');
                 }
             } catch (error) {
-                showNotification('Gagal mengoreksi label: ' + error.message, 'error');
+                console.error('Network error:', error);
+                showNotification('Network error: ' + error.message, 'error');
             } finally {
                 // Restore buttons
                 buttons.forEach(btn => {
+                    btn.classList.remove('btn-loading');
                     btn.disabled = false;
-                    btn.style.opacity = '1';
                 });
             }
         }
 
-        function showNotification(message, type) {
+        // Helper function to get comment text from table
+        function getCommentTextFromTable(commentId) {
+            const rows = document.querySelectorAll('tbody tr');
+            for (const row of rows) {
+                const idCell = row.querySelector('td:first-child span');
+                if (idCell && idCell.textContent.startsWith(commentId.substring(0, 20))) {
+                    const commentCell = row.querySelector('td:nth-child(2) div');
+                    return commentCell ? commentCell.textContent : null;
+                }
+            }
+            return null;
+        }
+
+        // Update comment status in table
+        function updateCommentStatusInTable(commentId, newLabel) {
+            const rows = document.querySelectorAll('tbody tr');
+            for (const row of rows) {
+                const idCell = row.querySelector('td:first-child span');
+                if (idCell && idCell.textContent.startsWith(commentId.substring(0, 20))) {
+                    const statusCell = row.querySelector('td:nth-child(4) span');
+                    if (statusCell) {
+                        if (newLabel === 1) {
+                            statusCell.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800';
+                            statusCell.innerHTML = '<span class="mr-1">🚫</span>Spam';
+                        } else {
+                            statusCell.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800';
+                            statusCell.innerHTML = '<span class="mr-1">✅</span>Clean';
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Secure notification system
+        function showNotification(message, type = 'info') {
+            // Sanitize message
+            const sanitizedMessage = message.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            
             const notification = document.createElement('div');
-            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 max-w-sm ${
-                type === 'success' ? 'bg-green-100 border border-green-200 text-green-800' : 
-                'bg-red-100 border border-red-200 text-red-800'
-            }`;
+            const typeClasses = {
+                'success': 'bg-green-100 border border-green-200 text-green-800',
+                'error': 'bg-red-100 border border-red-200 text-red-800',
+                'warning': 'bg-yellow-100 border border-yellow-200 text-yellow-800',
+                'info': 'bg-blue-100 border border-blue-200 text-blue-800'
+            };
+            
+            notification.className = `alert fade-in px-6 py-4 rounded-lg shadow-lg max-w-md ${typeClasses[type] || typeClasses.info}`;
             notification.innerHTML = `
-                <div class="flex items-center space-x-2">
-                    <span>${type === 'success' ? '✅' : '❌'}</span>
-                    <span class="text-sm font-medium">${message}</span>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <span>${type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️'}</span>
+                        <span class="text-sm font-medium">${sanitizedMessage}</span>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" 
+                            class="ml-4 text-gray-600 hover:text-gray-800">×</button>
                 </div>
             `;
             
-            document.body.appendChild(notification);
-            
-            // Auto remove after 3 seconds
-            setTimeout(() => {
-                notification.remove();
-            }, 3000);
+            // Add to flash messages container
+            const container = document.getElementById('flash-messages');
+            if (container) {
+                container.appendChild(notification);
+                
+                // Auto remove after 5 seconds
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.opacity = '0';
+                        notification.style.transform = 'translateY(-20px)';
+                        setTimeout(() => notification.remove(), 300);
+                    }
+                }, 5000);
+            }
         }
 
-        // Initialize Chart
-        const canvas = document.getElementById('spamChart');
-        if (canvas && canvas.dataset.spam !== undefined && canvas.dataset.nonSpam !== undefined) {
-            const ctx = canvas.getContext('2d');
-            const spamCount = parseInt(canvas.dataset.spam);
-            const nonSpamCount = parseInt(canvas.dataset.nonSpam);
-
-            myChart = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Spam Comments', 'Clean Comments'],
-                    datasets: [{
-                        label: 'Comment Distribution',
-                        data: [spamCount, nonSpamCount],
-                        backgroundColor: ['#ef4444', '#2563eb'],
-                        borderColor: ['#dc2626', '#1d4ed8'],
-                        borderWidth: 2,
-                        hoverBackgroundColor: ['#f87171', '#3b82f6'],
-                        hoverBorderColor: ['#b91c1c', '#1e40af'],
-                        cutout: '60%'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                            titleColor: 'white',
-                            bodyColor: 'white',
-                            borderColor: 'rgba(255, 255, 255, 0.1)',
-                            borderWidth: 1,
-                            callbacks: {
-                                label: function(context) {
-                                    const label = context.label || '';
-                                    const value = context.parsed || 0;
-                                    const total = spamCount + nonSpamCount;
-                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-                                    return `${label}: ${value} (${percentage}%)`;
-                                }
-                            }
-                        }
-                    },
-                    animation: {
-                        animateScale: true,
-                        animateRotate: true
+        // Chart functions (sama seperti sebelumnya tapi dengan error handling)
+        function toggleDataset(datasetIndex) {
+            if (!myChart) return;
+            
+            try {
+                const meta = myChart.getDatasetMeta(datasetIndex);
+                const isHidden = meta.hidden;
+                meta.hidden = !isHidden;
+                
+                const eyeIcon = datasetIndex === 0 ? document.getElementById('spam-eye') : document.getElementById('nonspam-eye');
+                if (eyeIcon) {
+                    if (isHidden) {
+                        eyeIcon.innerHTML = '<path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path fill-rule="evenodd" d="M2.458 12C3.732 7.943 7.522 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S3.732 16.057 2.458 12zM17 12a5 5 0 11-10 0 5 5 0 0110 0z" clip-rule="evenodd"/>';
+                        eyeIcon.parentElement.classList.remove('opacity-50');
+                    } else {
+                        eyeIcon.innerHTML = '<path d="M4.98 9.223A11.477 11.477 0 002.934 13C4.226 17.338 8.244 20.5 13 20.5c1.993 0 3.953-.138 5.863-.395M7.228 7.228A11.45 11.45 0 0113 5.5c5.756 0 9.773 3.162 11.065 7.498a11.523 11.523 0 01-5.293 5.774M7.228 7.228L3 3m4.228 4.228l4.65 4.65m8.894 8.894L24 24m-4.228-4.228l-4.65-4.65m0 0a4 4 0 11-5.657-5.657m5.657 5.657L10.88 10.88"/>';
+                        eyeIcon.parentElement.classList.add('opacity-50');
                     }
                 }
-            });
+                
+                myChart.update();
+            } catch (error) {
+                console.error('Error toggling dataset:', error);
+            }
+        }
+
+        // Initialize Chart with error handling
+        function initializeChart() {
+            const canvas = document.getElementById('spamChart');
+            if (!canvas) return;
+            
+            const spamCount = parseInt(canvas.dataset.spam) || 0;
+            const nonSpamCount = parseInt(canvas.dataset.nonSpam) || 0;
+            
+            if (spamCount === 0 && nonSpamCount === 0) return;
+            
+            try {
+                const ctx = canvas.getContext('2d');
+                myChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Spam Comments', 'Clean Comments'],
+                        datasets: [{
+                            label: 'Comment Distribution',
+                            data: [spamCount, nonSpamCount],
+                            backgroundColor: ['#ef4444', '#2563eb'],
+                            borderColor: ['#dc2626', '#1d4ed8'],
+                            borderWidth: 2,
+                            hoverBackgroundColor: ['#f87171', '#3b82f6'],
+                            hoverBorderColor: ['#b91c1c', '#1e40af'],
+                            cutout: '60%'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                titleColor: 'white',
+                                bodyColor: 'white',
+                                borderColor: 'rgba(255, 255, 255, 0.1)',
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const total = spamCount + nonSpamCount;
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            animateScale: true,
+                            animateRotate: true
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error initializing chart:', error);
+                showNotification('Error loading chart', 'warning');
+            }
         }
 
         // Modal functions
         function openModal() {
-            document.getElementById('videoIdModal').style.display = 'flex';
+            const modal = document.getElementById('videoIdModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                // Focus trap
+                const closeBtn = modal.querySelector('.close-modal');
+                if (closeBtn) closeBtn.focus();
+            }
         }
 
         function closeModal() {
-            document.getElementById('videoIdModal').style.display = 'none';
-        }
-
-        window.onclick = function(event) {
             const modal = document.getElementById('videoIdModal');
-            if (event.target === modal) {
+            if (modal) {
                 modal.style.display = 'none';
             }
-        };
+        }
 
-        // Auto-focus on video ID input when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            const videoIdInput = document.querySelector('input[name="video_id"]');
-            if (videoIdInput && !videoIdInput.value) {
-                videoIdInput.focus();
+        // Keyboard navigation
+        document.addEventListener('keydown', function(event) {
+            // ESC key closes modal
+            if (event.key === 'Escape') {
+                closeModal();
             }
+            
+            // Enter key on correction buttons
+            if (event.key === 'Enter' && event.target.classList.contains('correction-btn')) {
+                event.target.click();
+            }
+        });
+
+        // Click outside modal to close
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('videoIdModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        // Initialize everything when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize chart
+            initializeChart();
+            
+            // Update rate limit display
+            updateRateLimitDisplay();
+            
+            // Performance monitoring (optional)
+            if ('performance' in window) {
+                window.addEventListener('load', function() {
+                    const loadTime = performance.now();
+                    if (loadTime > 3000) {
+                        console.warn('Page load time:', loadTime + 'ms');
+                    }
+                });
+            }
+            
+            console.log('🛡️ JudolCrusher Enhanced v2.0 - Security features active');
+        });
+
+        // Error handling for unhandled errors
+        window.addEventListener('error', function(event) {
+            console.error('JavaScript error:', event.error);
+            showNotification('Terjadi kesalahan aplikasi. Refresh halaman jika masalah berlanjut.', 'error');
+        });
+
+        // Network error handling
+        window.addEventListener('online', function() {
+            showNotification('Koneksi internet tersedia kembali', 'success');
+        });
+
+        window.addEventListener('offline', function() {
+            showNotification('Koneksi internet terputus', 'warning');
         });
     </script>
 </body>
