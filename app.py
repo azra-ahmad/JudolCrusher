@@ -1,7 +1,8 @@
 import os
 import re
-os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
+os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1' # ONLY FOR TESTING PURPOSES
 from flask import Flask, redirect, url_for, session, request, render_template, jsonify
+from flask_wtf.csrf import CSRFProtect, generate_csrf
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
@@ -24,7 +25,13 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.secret_key = os.getenv('SECRET_KEY', "a1b2c3d4e5f6g7h8i9") 
+app.secret_key = os.getenv('SECRET_KEY')
+
+csrf = CSRFProtect(app)
+
+@app.context_processor
+def inject_csrf_token():
+    return dict(csrf_token=generate_csrf)
 
 SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl']
 CLIENT_SECRETS_FILE = 'credentials.json'

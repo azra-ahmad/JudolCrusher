@@ -1,16 +1,26 @@
-# File credentials (jangan di-upload)
+# Sensitive data and credentials
+.env
 credentials.json
 
-# Cache dan file temp
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Cache and temporary files
 __pycache__/
 *.py[cod]
 *.pkl
 *.ipynb_checkpoints
 tempCodeRunnerFile.py
 
-# VSCode settings (opsional)
+# Logs
+*.log
+logs/
+
+# IDE settings (optional)
 .vscode/
 
-# Mac & Windows system files
+# System files
 .DS_Store
 Thumbs.db
