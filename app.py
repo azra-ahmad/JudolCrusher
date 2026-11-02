@@ -1,5 +1,12 @@
 import os
 import re
+import hmac
+from urllib.parse import urlsplit
+from pathlib import Path
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1' # ONLY FOR TESTING PURPOSES
 from flask import Flask, redirect, url_for, session, request, render_template, jsonify
 from flask_wtf.csrf import CSRFProtect, generate_csrf
@@ -10,7 +17,7 @@ import json
 import logging
 import pickle
 import pandas as pd
-from requests import Request
+from google.auth.transport.requests import Request
 from preprocess import preprocess_text
 from datetime import datetime
 from googleapiclient.errors import HttpError
@@ -34,7 +41,7 @@ def inject_csrf_token():
     return dict(csrf_token=generate_csrf)
 
 SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl']
-CLIENT_SECRETS_FILE = 'credentials.json'
+CLIENT_SECRETS_FILE = str(BASE_DIR / 'credentials.json')
 
 # Load redirect URI from credentials.json
 def get_redirect_uri():
@@ -70,19 +77,19 @@ def get_redirect_uri():
         return None
 
 # Get redirect URI or fallback to environment variable
-REDIRECT_URI = get_redirect_uri() or os.getenv('REDIRECT_URI', 'http://localhost:5000/callback')
+REDIRECT_URI = os.getenv('REDIRECT_URI') or get_redirect_uri() or 'http://localhost:5000/callback'
 logger.info(f"Using redirect URI: {REDIRECT_URI}")
 
 comments_data_session = {}
 corrected_comments = {}
 
 # File paths
-MAIN_DATASET_PATH = 'dataset_final.csv'
-CORRECTIONS_DATASET_PATH = 'corrections_dataset.csv'
+MAIN_DATASET_PATH = str(BASE_DIR / 'dataset_final.csv')
+CORRECTIONS_DATASET_PATH = str(BASE_DIR / 'corrections_dataset.csv')
 
 # Load the model
 try:
-    with open('spam_model_svm_fresh.pkl', 'rb') as f:
+    with open(BASE_DIR / 'spam_model_svm_fresh.pkl', 'rb') as f:
         model = pickle.load(f)
     logger.info("Model loaded successfully")
 except Exception as e:
@@ -251,6 +258,9 @@ def landing():
 @app.route('/login')
 def login():
     try:
+        callback_origin = urlsplit(REDIRECT_URI)
+        if request.host != callback_origin.netloc:
+            return redirect(f'{callback_origin.scheme}://{callback_origin.netloc}/login')
         if 'credentials' in session:
             del session['credentials']
         logger.debug(f"Starting OAuth flow with REDIRECT_URI: {REDIRECT_URI}")
@@ -260,7 +270,7 @@ def login():
             access_type='offline',
             prompt='select_account consent'
         )
-        logger.debug(f"Generated authorization URL: {authorization_url}")
+        logger.debug("OAuth authorization request generated")
         session['state'] = state
         return redirect(authorization_url)
     except Exception as e:
@@ -276,16 +286,17 @@ def logout():
 def callback():
     try:
         state = session.get('state')
-        flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_FILE, SCOPES)
+        flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_FILE, SCOPES, state=state)
         flow.redirect_uri = REDIRECT_URI
         if 'error' in request.args:
             error_msg = request.args.get('error')
             logger.error(f"Error from Google: {error_msg}")
             return render_template('error.html', error=error_msg)
-        if request.args.get('state') != state:
+        if not state or not hmac.compare_digest(request.args.get('state', ''), state):
             logger.error(f"State mismatch: expected {state}, got {request.args.get('state')}")
-            return render_template('error.html', error=f"State mismatch, expected {state}.")
+            return render_template('error.html', error="Sesi login tidak ditemukan atau sudah kedaluwarsa. Buka kembali halaman utama melalui alamat localhost, lalu mulai login lagi.")
         flow.fetch_token(authorization_response=request.url)
+        session.pop('state', None)
         session['credentials'] = flow.credentials.to_json()
         return redirect(url_for('index'))
     except Exception as e:
@@ -705,7 +716,7 @@ if __name__ == '__main__':
         print("Please download your OAuth 2.0 credentials from Google Cloud Console.")
         exit(1)
     
-    if not os.path.exists('spam_model_svm_fresh.pkl'):
+    if not (BASE_DIR / 'spam_model_svm_fresh.pkl').exists():
         logger.warning("Model file not found. Pattern-based detection will be used.")
         print("⚠️  Warning: spam_model_svm_fresh.pkl not found!")
         print("Pattern-based detection will be used until model is available.")

@@ -7,8 +7,11 @@ import string
 import emoji
 
 # Download NLTK data jika belum ada
-nltk.download('punkt', quiet=True)
-nltk.download('stopwords', quiet=True)
+for resource, package in [('tokenizers/punkt', 'punkt'), ('corpora/stopwords', 'stopwords')]:
+    try:
+        nltk.data.find(resource)
+    except LookupError:
+        nltk.download(package, quiet=True)
 
 # Inisialisasi stemmer dan stopwords
 stemmer = StemmerFactory().create_stemmer()

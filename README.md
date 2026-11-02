@@ -32,7 +32,7 @@ This project was developed as a university assignment demonstrating web developm
 ## How to Run the Project
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.11 (matches the pinned machine-learning dependencies)
 - Google Cloud Console account (for OAuth credentials)
 - YouTube Data API v3 enabled
 
@@ -116,3 +116,7 @@ This project was developed as a university assignment demonstrating web developm
 - Requires video owner permission for deletion
 - Pattern detection tuned for Indonesian gambling spam
 - No real-time comment monitoring
+
+## Windows quick start
+
+Run `run.cmd` from the project folder, or use `.\.venv\Scripts\python.exe app.py`. The launcher selects the project environment rather than the system Python. The application loads `.env` automatically.

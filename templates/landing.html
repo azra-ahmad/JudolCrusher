@@ -1,59 +1,6 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JudolCrusher - Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Poppins', sans-serif;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-in {
-      animation: fadeIn 0.5s ease-out forwards;
-    }
-  </style>
-</head>
-<body class="bg-gray-50 text-gray-800 flex flex-col h-screen justify-center items-center">
-  <!-- Main Content -->
-  <main class="flex-1 p-6 overflow-y-auto text-center flex flex-col justify-center">
-    <!-- Hero Section -->
-    <div class="max-w-4xl mx-auto mb-12 fade-in" style="animation-delay: 0.5s;">
-      <h1 class="text-4xl font-bold text-gray-900 mb-2">Selamat datang di JudolCrusher</h1>
-      <p class="text-lg text-gray-600 mb-6">Solusi bertenaga AI Anda untuk mendeteksi dan menghilangkan komentar spam judol di YouTube. Mulailah mengelola komunitas Anda hari ini!</p>
-      <a href="{{ url_for('login') }}"
-        class="flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 font-medium px-6 py-3 rounded-lg shadow transition mb-12">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo" class="w-5 h-5" />
-        Sign in with Google
-      </a>
-    </div>
-
-    <!-- About Section -->
-    <div class="max-w-3xl mx-auto text-center fade-in mb-12" style="animation-delay: 0.9s;">
-      <h2 class="text-2xl font-semibold text-gray-900 mb-4">Tentang JudolCrusher</h2>
-      <p class="text-gray-600 mb-6">Dibangun untuk memberdayakan kreator YouTube dengan alat modern untuk melawan spam judol, memastikan pengalaman komunitas yang aman dan menarik.</p>
-    </div>
-
-    <!-- Features Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.6s;">
-        <h3 class="text-xl font-semibold text-blue-600 mb-2">AI Detection Engine</h3>
-        <p class="text-gray-600">Model SVM yang terus berkembang melalui machine learning dan user manual correction.</p>
-      </div>
-      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.7s;">
-        <h3 class="text-xl font-semibold text-blue-600 mb-2">Pembersihan Instan</h3>
-        <p class="text-gray-600">Hapus komentar spam secara otomatis dengan satu klik.</p>
-      </div>
-      <div class="bg-white p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow border border-gray-100 fade-in" style="animation-delay: 0.8s;">
-        <h3 class="text-xl font-semibold text-blue-600 mb-2">Manual Correction</h3>
-        <p class="text-gray-600">Review dan koreksi manual untuk membuat model menjadi lebih akurat sesuai kebutuhan channel Anda.</p>
-      </div>
-    </div>
-  </main>
-</body>
-</html>
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JudolCrusher — Review komentar YouTube</title><link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}"></head>
+<body><header class="nav"><a class="brand" href="{{ url_for('landing') }}"><span class="brand-icon">J<span>c</span></span>JudolCrusher</a><a href="#cara-kerja">Cara kerja ↗</a></header>
+<main><section class="hero"><div class="intro"><p class="eyebrow">YOUTUBE COMMENT MODERATION</p><h1>Komentar judol,<br><span>lebih mudah<br>ditinjau.</span></h1><p class="lead">Temukan komentar yang terindikasi spam, periksa hasilnya, lalu tentukan mana yang perlu dihapus dari video YouTube Anda.</p><a class="login" href="{{ url_for('login') }}"><svg class="google-logo" width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.67-.35-3.92H24v7.43h11a9.4 9.4 0 0 1-4.08 6.16v5h6.6c3.86-3.55 6.09-8.78 6.09-14.67Z"/><path fill="#34A853" d="M24 44c5.5 0 10.12-1.82 13.5-4.87l-6.6-5c-1.83 1.23-4.18 1.96-6.9 1.96-5.32 0-9.82-3.59-11.43-8.42H5.75v5.15A20.4 20.4 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.57 27.67a12.26 12.26 0 0 1 0-7.34v-5.15H5.75a20 20 0 0 0 0 17.64l6.82-5.15Z"/><path fill="#EA4335" d="M24 11.91c3 0 5.69 1.03 7.81 3.05l5.86-5.86A19.6 19.6 0 0 0 24 4 20.4 20.4 0 0 0 5.75 15.18l6.82 5.15C14.18 15.5 18.68 11.91 24 11.91Z"/></svg> Masuk dengan Google <span>↗</span></a><p class="login-note">Penghapusan hanya tersedia untuk video milik akun Anda.</p></div>
+<div class="preview"><div class="preview-top"><span class="live-dot"></span> Contoh hasil analisis <span class="demo-label">ILUSTRASI</span></div><div class="preview-heading"><span>Review komentar</span><span>03 komentar</span></div><article class="comment"><span class="avatar">A</span><div><strong>Penonton A</strong><p>Pembahasannya jelas, terima kasih!</p><span class="tag clean">Bersih</span></div><span class="check">✓</span></article><article class="comment flagged"><span class="avatar">B</span><div><strong>Penonton B</strong><p>JACKPOT! Daftar situs slot sekarang!</p><span class="tag spam">Terindikasi spam</span></div><span class="flag">!</span></article><article class="comment"><span class="avatar">C</span><div><strong>Penonton C</strong><p>Ditunggu video berikutnya.</p><span class="tag clean">Bersih</span></div><span class="check">✓</span></article><div class="review-note"><span>↳</span><p>Hasil deteksi perlu diperiksa.<br><strong>Keputusan tetap di tangan Anda.</strong></p></div></div></section>
+<section class="steps" id="cara-kerja"><div class="section-intro"><p class="eyebrow">CARA KERJA</p><h2>Dari analisis<br>ke tindakan.</h2><p>Menggunakan klasifikasi SVM dan pencocokan pola untuk membantu menandai komentar spam judol berbahasa Indonesia.</p></div><div class="step-list"><article><span>01</span><div><h3>Hubungkan akun YouTube</h3><p>Masuk melalui Google untuk mengakses komentar video.</p></div></article><article><span>02</span><div><h3>Analisis &amp; periksa</h3><p>Masukkan ID video. Tinjau hasil klasifikasi dan koreksi label yang tidak sesuai.</p></div></article><article><span>03</span><div><h3>Pilih komentar yang dihapus</h3><p>Penghapusan membutuhkan izin pemilik video. Komentar tidak dihapus saat analisis dijalankan.</p></div></article></div></section></main><footer><a class="brand" href="{{ url_for('landing') }}">JudolCrusher</a><span>Proyek Penulisan Ilmiah · Azra Ahmad Algifari</span><a href="#">Kembali ke atas ↑</a></footer></body></html>
